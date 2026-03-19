@@ -1,0 +1,798 @@
+% \documentclass[paper]{geophysics}
+\documentclass[manuscript,noblind]{geophysics}
+% \documentclass[manuscript]{geophysics}
+\usepackage{lineno}
+% In your preamble (before \begin{document})
+\usepackage{amsmath}
+\usepackage{soul}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\linenumbers
+
+
+% An example of defining macros
+\newcommand{\rs}[1]{\mathstrut\mbox{\scriptsize\rm #1}}
+\newcommand{\rr}[1]{\mbox{\rm #1}}
+
+\begin{document}
+
+\title{A 2-D Fourier-based High Order Staggered-grid Finite Difference Scheme for Ground-penetrating Radar Simulation}
+
+% \renewcommand{\thefootnote}{\fnsymbol{footnote}} 
+
+\ms{APPGEO-D-25-00758} % manuscript number
+
+\address{
+\footnotemark[1]Electrical Engineering, Chongqing University, Chongqing, 400044, China \\
+\footnotemark[2]School of Safety Science and Engineering, 
+ Anhui University of Science and Technology, 
+Huainan, Anhui, 232001, China \\
+\footnotemark[3]
+School of Remote Sensing Science and Technology, Aerospace Information Technology University, Jinan, 250299, China \\
+\footnotemark[4]College of Geophysics, China University of Petroleum, Beijing, 102249, China\\}
+\author{Gang Long\footnotemark[1], Zhaoyang Su\footnotemark[2], ShuaiShuai Wei\footnotemark[3], Shang Ran\footnotemark[4]}
+
+\footer{JAG}
+
+% \lefthead{Long et al.}
+\righthead{GPR imaging based on the FSGTD scheme}
+
+\maketitle
+
+\begin{abstract}
+  
+Numerical simulation of ground penetrating radar (GPR) is crucial for subsurface 
+imaging and geological structure reconstruction. However, traditional 
+low-order finite-difference time-domain (FDTD) methods often suffer 
+from spatial dispersion errors in random heterogeneous media due 
+to strong contrasts in dielectric properties and conductivity.
+To address this issue, we develop an arbitrary-order Fourier-based staggered-grid finite-difference time domain(FSGTD)
+formulation, in which spatial derivatives are constructed through a systematic 
+Taylor-expansion-based approximation of Fourier operators. 
+Rather than merely implementing existing schemes, 
+the proposed framework provides a unified high-order discretization strategy 
+that effectively suppresses spatial dispersion while retaining the computational 
+efficiency of GPR imaging. To further improve numerical stability,
+a complex frequency-shifted perfectly matched layer (CFS-PML) is incorporated 
+to reduce artificial reflections and refractions at truncated boundaries.
+The FSGFD method is validated by comparing its results against those from the FDTD method 
+for models with random rough surfaces and complex heterogeneous media. Numerical experiments 
+demonstrate that the proposed method significantly mitigates 
+spatial dispersion effects that persist in conventional FDTD schemes, underscoring 
+its effectiveness and robustness for GPR simulations in complex media.
+\end{abstract}
+
+\section{Introduction}
+Ground penetrating radar (GPR), an important tool in electromagnetic (EM) geophysical imaging (\cite{jol2008ground,gizzi2018global}),
+is widely employed in detecting road cavities (\cite{liu2021detection}), mapping archeological sites (\cite{schneider2016combining}), 
+inspecting concrete structures (\cite{agred2018location}), and localizing urban utilities (\cite{roth2005convolutional,liu2022detection}).
+In many of these applications, high-frequency EM sounding techniques are used to generate detailed images of subsurface structures
+(\cite{olhoeft2002applications, lai2018review}). 
+However, the uneven distributions arising from random surfaces and volumes often generate random fluctuations 
+in EM wave propagation, further complicating the accurate interpretation of radar profiles (\cite{feng2022high}). 
+Considering the inherent randomness of geological media in numerical simulations can increase exploration accuracy 
+and facilitate GPR data interpretation. Nevertheless, such improvements demand numerical modeling techniques 
+with high accuracy. To enhance the capability of GPR for subsurface imaging 
+and geological structure reconstruction in these contexts, many methods have been developed 
+to achieve accurate EM wavefield solutions, including the finite-difference (FD) method (\cite{li2012gpr, tajdini2018real,zhang20222d,mao2025three}),
+the pseudo-spectral (PSTD) method (\cite{liu1997pstd,liu2004review,huang2010parallel,yang20202}), 
+and finite-element (FE) methods (\cite{xu2018numerical,feng2022high}).
+
+% The finite-difference time domain (FDTD) method, originally introduced by \cite{yee1966numerical} for approximating second-order accurate derivatives 
+% in Maxwell's equations, has become one of the most widely applied techniques in computational electromagnetics. 
+% Its popularity stems from its ease of implementation, low computational cost, and efficiency in execution. 
+% However, traditional second-order FDTD schemes often employ a large sampling step of discretization to accelerate computations inevitably 
+% results in severe numerical dispersion (\cite{gong2018pseudo}).To achieve sufficient simulation accuracy, 
+% FDTD commonly requires more than 20 grid cells per wavelength for discretizing the spatial derivatives of Maxwell's equations 
+% (\cite{liu2004review, yang20202}). This arises challenges in the trade-off between numerical accuracy and simulation efficiency.
+The PSTD method was developed as a memory-efficient approach for solving Maxwell's equations. 
+In this formulation, spatial derivatives are computed via the fast Fourier transform (FFT), 
+enabling accurate simulation at the Nyquist sampling criterion of only two cells per wavelength
+(\cite{huang2010parallel,yang20202}). Owing to its reduced memory demand compared with FDTD, 
+the PSTD has shown considerable potential merits in numerical computation. 
+Although the PSTD method provides notable advantages in accuracy and memory efficiency, 
+its application to large-scale simulations on massively parallel 
+supercomputers has remained limited due to poor parallel scalability(\cite{boyd2001chebyshev,huang2010parallel, vincenti2016detailed}).
+This limitation arises from the FFT-based algorithms, which require global inter-processor communication 
+during the computation of Fourier transforms. 
+Additionally, the FFT operator in the PSTD method imposes implicit periodic boundaries, 
+causing wraparound effects that distort radar profiles (\cite{huang2010parallel}).
+This stems from the nature of the discrete Fourier transform, which assumes 
+that a finite sequence is periodically repeated beyond its finite support.
+Consequently, when the PSTD method is used to solve Maxwell's equations, 
+waves exiting the computational domain on one side will reappear on the other side (\cite{liu1997pstd, wise2021pseudospectral}).
+In most circumstances in electromagnetics, a periodic boundary condition is neither physical nor desirable. 
+
+To suppress these artificial reflections, perfectly matched layers (PMLs) are widely applied 
+at model truncation boundaries and are the most commonly used absorbing boundary condition in GPR modeling, 
+counteracting artificial periodicity and approximating non-reflecting boundaries (\cite{berenger1994perfectly, liu1999large}).
+Numerous studies have examined their performance and confirmed their effectiveness in suppressing artificial boundary reflections.
+\cite{diamanti2009implementation} proposed an alternating-direction implicit finite-difference time-domain (ADI-FDTD) scheme for GPR that incorporated recursive integration PML (RIPML) 
+(\cite{drossaert2007nonsplit}) boundaries to achieve accurate wavefield truncation at model boundaries. 
+\cite{li2012gpr} further introduced a non-split complex frequency-shifted PML (CFS-PML) in 
+3D high-order FDTD, demonstrating that optimized coefficients achieve superior 
+absorption compared with conventional PML and uniaxial perfectly matched layer (UPML) boundaries. 
+More recently, \cite{wang2025numerical} developed a numerical simulation method that integrates open multiprocessing (OpenMP) 
+technology with the leapfrog ADI-FDTD scheme,  deriving the corresponding CFS-PML 
+(\cite{roden2000convolution}) to ensure accurate wavefield truncation. Compared with FD-based methods, 
+Fourier-based methods have also been combined with PMLs to improve boundary absorption. \cite{liu1997pstd} 
+was among the first to incorporate a PML into the PSTD method, 
+effectively suppressing wraparound effects at the computational boundaries.
+Building on this work, \cite{huang2010parallel} developed a parallel three-dimensional 
+staggered-grid PSTD scheme for GPR wave propagation, 
+in which a CFS-PML was employed to truncate the computational domain.
+More recently, \cite{huang20253} proposed a three-dimensional parallel 
+PSTD-based reverse time migration (RTM) method for GPR data, further extending the 
+applicability of  PSTD formulations to large-scale imaging problems.
+Despite advances in boundary treatment and parallel implementation, 
+Fourier-based methods rely on global Fourier-transform operators that 
+require extensive inter-processor communication and therefore limit computational efficiency. 
+Consequently, developing efficient Fourier-based formulations suitable for large-scale GPR modeling becomes an 
+urgent issue.
+
+In this paper, we present an Fourier-based staggered-grid finite-difference time-domain (FSGTD) method 
+for GPR imaging that integrates FFT-based spatial differentiation into a staggered-grid finite-difference framework. 
+Unlike the high-order FD scheme, we calculate the spatial derivatives of Maxwell's 
+equations via the FFT. This allows the FSGTD solver to naturally 
+inherit the favorable parallel scaling of standard FDTD, while achieving the accuracy 
+of pseudo-spectral methods. To ensure accurate wavefield truncation in nonperiodic simulations, 
+a CFS-PML is employed to suppress artificial boundary reflections. 
+The numerical results demonstrated that the proposed method significantly suppressed spatial dispersion, thereby yielding 
+accurate wave solutions for GPR imaging in random heterogeneous media.
+
+\section{Methodology}
+
+In this section, we describe the formulation of the proposed FSGTD method for GPR modeling. 
+The method constructs spatial derivatives through a systematic Taylor-expansion-based approximation 
+of Fourier operators and can be regarded as an extension of the pseudo-spectral approach, 
+which is known for its high accuracy in spatial and temporal differentiation (\cite{gong2018pseudo}).
+In general, by advancing the electromagnetic fields in Fourier space, PSTD methods theoretically 
+exhibit no numerical dispersion up to the Nyquist wavenumber or frequency. Furthermore, PSTD naturally 
+represent all field values at the same grid nodes, eliminating staggering errors (\cite{liu1997pstd, yang20202,vay2013domain}).
+
+\subsection{CFS-PML fundamental equations}
+To implement the proposed FSGTD formulation in time-domain simulations,
+we start from Maxwell's curl equations and incorporate a CFS-PML
+to truncate the computational domain.This section briefly outlines our approach for solving the EM forward problem, 
+wherein the frequency-domain Maxwell's curl equations are applied to a geological medium characterized
+by its dielectric permittivity and electrical conductivity, which can be written as (\cite{chew19943d})
+\begin{align}
+  \nabla \times \tilde{\mathbf{H}}&=j \omega \varepsilon \tilde{\mathbf{E}}+\sigma \tilde{\mathbf{E}} \ \ \ , \label{eq1} \\
+  \nabla \times \tilde{\mathbf{E}}&=-j \omega \mu \tilde{\mathbf{H}} \ \ \ , \label{eq2}
+\end{align}
+where $\tilde{\mathbf{E}}$  is the electric field, $\tilde{\mathbf{H}}$  is the magnetic field, 
+$\sigma$  is the electrical conductivity, $\mu$ is the magnetic permeability, 
+and $\varepsilon$ is the dielectric constant, expressed as  $\varepsilon = \varepsilon_0 \varepsilon_r$, 
+where $\varepsilon_0$ denotes the permittivity of the vacuum and
+ $\varepsilon_r$ is the relative dielectric permittivity. Owing to limited computational resources, 
+ truncating the modeling region is essential to prevent artificial reflections from contaminating the simulations. 
+ To effectively absorb these artificial boundary reflections, we employ the CFS-PML boundary 
+ technique introduced by \cite{roden2000convolution}. This technique modifies the corresponding 
+ $\tilde{\mathbf{E}}_{z}$  field for the TM case as
+\begin{equation}
+j \omega \varepsilon_r \tilde{\mathbf{E}}_z+\sigma \tilde{\mathbf{E}}_z=\frac{1}{\gamma_x^e} 
+\frac{\partial \tilde{\mathbf{H}}_y}{\partial x}-\frac{1}{\gamma_y^e} \frac{\partial \tilde{\mathbf{H}}_x}{\partial y} \ \ \ , \label{eq3}
+\end{equation}
+where $\tilde{\mathbf{E}}_z$  represents the electric field in the $z$-direction, 
+and where $\tilde{\mathbf{H}}_x$  and $\tilde{\mathbf{H}}_y$ are the corresponding magnetic field components.
+In equation (\ref{eq3}), the term $j \omega \varepsilon_{r} \tilde{\mathbf{E}}_z$  denotes the displacement current, 
+while the second term on the left-hand side represents the conduction current. Here, 
+$j$ is the imaginary unit $\sqrt{-1}$ and $\omega$ is the angular frequency.
+The complex stretched coordinate factor $\gamma_u^s \ (s \in e , h ; u \in x, y)$, detailed 
+in Appendix A, is employed in the PML formulation.
+
+Using the Laplace transform to convert the frequency-domain equation (\ref{eq3}) 
+into the time domain, one obtains
+\begin{equation}
+\varepsilon \frac{\partial \mathbf{E}_z}{\partial t}+\sigma \mathbf{E}_z=\frac{1}{\gamma_{e x}} 
+\frac{\partial \mathbf{H}_y}{\partial x}-\frac{1}{\gamma_{e y}} \frac{\partial \mathbf{H}_x}{\partial y}+\psi_x(t)-\psi_y(t) \ \ \ , \label{eq8}
+\end{equation}
+where $\mathbf{E}$  and $\mathbf{H}$  denote the time domain electric and magnetic fields, respectively. 
+The convolution term on the right-hand side can be transformed into the time domain by a recursive formula
+\begin{align}
+&\psi_x(t)=\xi_{e x}(t)^* \frac{\partial \mathbf{H}_y}{\partial x}=b_{\mathbf{H}_y, x} \psi(t-1)+c_{\mathbf{H}_y, x} \frac{\mathbf{H}_y}{\partial x} \ \ \ ,\label{eq9} \\
+&\psi_y(t)=\xi_{e y}(t)^* \frac{\partial \mathbf{H}_x}{\partial y}=b_{\mathbf{H}_x, y} \psi(t-1)+c_{\mathbf{H}_x, y} \frac{\mathbf{H}_x}{\partial y} \ \ \ ,\label{eq10}
+\end{align}
+with an initial value $\psi(0)=0$ and
+\begin{align}
+  b_{H_u, u}&=e^{-\left(\frac{\sigma_u}{\varepsilon_0 K_u} \frac{a_u}{\varepsilon}\right) \Delta t} \ \ \ , \label{eq11} \\
+  c_{H_u, u}&=\frac{\sigma_u}{\sigma_u \kappa_u+a_u \kappa_u^2}\left(b_{H_u, u}-1\right) \ \ \ , \label{eq12}
+\end{align}
+where $*$  represents a temporal convolution operator. 
+
+\subsection{Extension to high-order and Fourier-based discretization}
+The discrete finite-difference operators of a  $p$-order spatial derivative on a staggered Yee's 
+grid are usually approximated as follows:
+\begin{equation}
+\frac{\partial \mathbf{f}(x)_{i, j}}{\partial x} \approx \sum_{l=2}^{p / 2} 
+c_l^p \frac{\left(\mathbf{f}(x)_{i+l-1, j}-\mathbf{f}(x)_{i-l, j}\right)}{\Delta_x} \ \ \ , \label{eq13}
+\end{equation}
+where $x$ is a variable, $\Delta_x$ is a step interval, and $c_l^p(l=1,2, \ldots, p / 2)$ 
+are known as Fornberg coefficients (\cite{fornberg1990high}), which are calculated via Taylor 
+expansion-based closed-form formulas, and applied to a staggered grid as follows (\cite{vincenti2016detailed}):
+\begin{equation}
+c_l^p=\frac{(-1)^{l+1} 16^{1-p / 2}(p-1)!^2}{(2 l-1)^2(p / 2+l-1)!(p / 2-l)!(p / 2-1)!^2} \ \ \ , \label{eq14}
+\end{equation}
+where $p$ represents the spatial order. When $p \rightarrow \infty$, the $c_l^p$ can be rewritten as
+\begin{equation}
+c_l^{\infty}=-\frac{4}{\pi} \frac{(-1)^l}{(2 l-1)^2} \ \ \ . \label{eq15}
+\end{equation}
+
+For simplicity, we consider a rectangular domain discretized by an orthogonal tensor mesh 
+aligned with the coordinate axes with the same spatial grid sampling resolution 
+$\Delta s(s=x, y)$ in each direction. The electric field $\mathbf{E}_z$ is defined at $(i, j)$, 
+whereas the magnetic field components $\mathbf{H}_x$ and $\mathbf{H}_y$ are defined at $\left(i+\frac{1}{2}, 
+j\right)$ and $\left(i, j+\frac{1}{2}\right)$, respectively (see Fig.\ref{fig:fig1}). 
+By direct substitution, we therefore obtain the arbitrary order spatial discretization schemes of equation (\ref{eq8}):
+\begin{equation}
+  \begin{aligned}
+    \left.\mathbf{E}_{z x}\right|_{i, j} ^{n+1}&=\left.M_{\text {exe }} \mathbf{E}_{z x}\right|_{i, j} ^n\\
+    &+M_{\text {exh }}
+\left[\frac{1}{\Delta x}\left(\sum c_l^P\left(\left.\mathbf{H}_y\right|_{i+l-1 / 2} ^{n+1 / 2}-
+\left.\mathbf{H}_y\right|_{i-l+1 / 2} ^{n+1 / 2}\right)\right)+\left.\psi_{y, x}^H\right|_{i, j} ^{n+1 / 2}\right] \ \ \ , \label{eq16}
+  \end{aligned}
+\end{equation}
+where the electric field $\mathbf{E}$ in the $z$ -direction has been split into two directions, i.e., $\mathbf{E}_z=\mathbf{E}_{z x}+\mathbf{E}_{z y}$.
+This split-field strategy naturally extends to the perfectly matched layer, enabling efficient absorption 
+of traveling waves impinging on the boundaries of the simulation domain (\cite{yang20202}).
+For temporal discretization, the electric field $\mathbf{E}_{z x}$ is sampled at integer time step $t=n \Delta t$, 
+where $n$ is an integer and $\Delta t$ is the time step, 
+while the magnetic field components are defined on another grid of $t=(n+1 / 2) \Delta t$. 
+The updating coefficients in equation (\ref{eq16}) are expressed as
+\begin{align}
+  M_{{ezxe }}&=\left(2 \varepsilon_r-\sigma_x \Delta t\right) /\left(2 \varepsilon_r+\sigma_x \Delta t\right) \ \ \ , \label{eq17} \\
+  &M_{e x x h}=2 \Delta t /\left(2 \varepsilon_r+\sigma_x \Delta t\right) \ \ \ . \label{eq18}
+\end{align}
+For the derivatives of Maxwell's equations in FD schemes, 
+we replace finite differencing with the fast Fourier transform. 
+To obtain a spectral method with a finite stencil derivative, 
+the FFT of the spatial coordinate $x$  can be expressed in general form as 
+\begin{equation}
+\frac{\partial \mathbf{f}(x)}{\partial x}=\frac{\partial}{\partial x} \int_{-\infty}^{\infty} 
+\mathcal{F}\{\mathbf{f}(x)\} e^{j k_x x} d k_x=\mathcal{F}_x^{-1}\left\{j k_x \mathcal{F}\{\mathbf{f}(x)\}\right\} \ \ \ , \label{eq19}
+\end{equation}
+where $\mathcal{F}$ and $\mathcal{F}^{-1}$ denote the forward and inverse Fourier transforms along the $x$ -direction, respectively.
+As demonstrated by \cite{correa2002centered}, employing the staggered-grid scheme of equation (\ref{eq19}) effectively suppress the 
+Gibbs phenomenon in the spatial spectral domain. Accordingly, equation (\ref{eq19}) can be naturally rewritten as
+\begin{equation}
+\frac{\partial \mathbf{f}(x)}{\partial x}=\mathcal{F}_x^{-1}\left\{j k_x \exp 
+\left(\pm  \frac{j k_x \Delta_x x}{2}\right) \mathcal{F}\{\mathbf{f}(x)\}\right\} \ \ \ , \label{eq20}
+\end{equation}
+where the symbol $\pm $  denotes the forward and backward differentiations. 
+The extension of equation (\ref{eq20}) to an arbitrary finite-order $p$ is achieved by 
+representing $\hat{\nabla}_{p, x}^*$ in terms of the Fourier integral, and further applying the convolution theorem, giving
+\begin{equation}
+\hat{\nabla}_{p, x}^*\left(k_x\right)=\frac{2}{\Delta_x} \sum_{l=1}^{p / 2} c_l^p \sin \left(\frac{k_x \Delta_x(2 l-1)}{2}\right) 
+\ \ \ . \label{eq21}
+\end{equation}
+When $p \rightarrow \infty$, we obtain
+\begin{equation}
+\hat{\nabla}_{\infty, x}^*\left(k_x\right)=\frac{8 j}{\pi \Delta_x} \sum_{l=1}^{p / 2} c_l^p \frac{(-1)^l}{(2 l-1)^2} \sin 
+\left(\frac{k_x \Delta_x(2 l-1)}{2}\right) \ \ \ . \label{eq22}
+\end{equation}
+Following the notation used in the previous subsections and by applying spatial Fourier transforms, 
+the split-form of Maxwell equations at order $p$ is reformulated as follows:
+\begin{equation}
+  \begin{aligned}
+      \left.\mathbf{E}_{z x}\right|_{i, j} ^{n+1}=&\left.M_{e z x e} \mathbf{E}_{z x}\right|_{i, j} ^n \\
+      &+ M_{e z x h}\left[\mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, x}^*\right] e^{i k_x \Delta x / 2} 
+\mathcal{F}\left(\left.\mathbf{H}_y\right|_{i, j} ^{n+1 / 2}\right)\right\}+\left.\psi_{y, x}^{\mathbf{H}^{n+1 / 2}}\right|_{i, j}\right] , \label{eq23}
+  \end{aligned}
+\end{equation}
+\begin{equation}
+  \begin{aligned}
+    \left.\mathbf{E}_{z y}\right|_{i, j} ^{n+1}=&\left.M_{e z y e} \mathbf{E}_{z y}\right|_{i, j} ^n \\
+    &- M_{e z y h}\left[\mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, y}^*\right] e^{i k_y \Delta y / 2} 
+\mathcal{F}\left(\left.\mathbf{H}_x\right|_{i, j} ^{n+1 / 2}\right)\right\}+\left.\psi_{x, y}^{\mathbf{H}^{n+1 / 2}}\right|_{i, j}\right], \label{eq24}
+  \end{aligned}
+\end{equation}
+\begin{equation}
+  \begin{aligned}
+    \left.\mathbf{H}_x\right|_{i, j+1 / 2} ^{n+1 / 2}=&\left.M_{h x y h} \mathbf{H}_x\right|_{i, j+1 / 2} ^{n-1 / 2} \\
+    &-M_{h x y e}\left[\mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, y}^*\right] e^{-i k_y \Delta y / 2} 
+\mathcal{F}\left(\left.\mathbf{E}_z\right|_{i, j+1 / 2} ^n\right)\right\}+\left.\psi_{x, y}^{\mathbf{E}^n}\right|_{i, j+1 / 2}\right] , \label{eq25}
+  \end{aligned}
+\end{equation}
+\begin{equation}
+  \begin{aligned}
+    \left.\mathbf{H}_y\right|_{i+1 / 2, j} ^{n+1 / 2}=&\left.M_{h y x h} \mathbf{H}_y\right|_{i+1 / 2, j} ^{n-1 / 2} \\
+    &+M_{h y x e}\left[\mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, x}^*\right] e^{-i k_x \Delta x / 2} 
+    \mathcal{F}\left(\left.\mathbf{E}_z\right|_{i+1 / 2, j} ^n\right)\right\}+\left.\psi_{y, x}^{\mathbf{E}^n}\right|_{i+1 / 2, j}\right] , \label{eq26}
+  \end{aligned}
+\end{equation}
+The terms involving the PML coefficients can be expressed as
+\begin{equation}
+\left.\psi_{y, x}^{\mathbf{H}^{n+1 / 2}}\right|_{i, j}=\left.b_{\mathbf{H}_y, x} \psi_{y, x}^{\mathbf{H}^{n-1 / 2}}\right|_{i, j}
++c_{\mathbf{H}_y, x} \mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, x}^*\right] e^{i k_x \Delta x / 2} 
+\mathcal{F}\left(\left.\mathbf{H}_y\right|_{i, j} ^{n+1 / 2}\right)\right\}  , \label{eq27}
+\end{equation}
+\begin{equation}
+\left.\psi_{x, y}^{\mathbf{H}^{n+1 / 2}}\right|_{i, j}=\left.b_{\mathbf{H}_x, y} \psi_{x, u}^{\mathbf{H}^{n-1 / 2}}\right|_{i, j}
++c_{\mathbf{H}_x, y} \mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, x}^*\right] e^{i k_y \Delta y / 2} 
+\mathcal{F}\left(\left.\mathbf{H}_x\right|_{i, j} ^{n+1 / 2}\right)\right\} , \label{eq28}
+\end{equation}
+\begin{equation}
+\left.\psi_{z, x}^{\mathbf{E}^{n+1}}\right|_{i, j+1 / 2}=\left.b_{\mathbf{E}_z, x} \psi_{y, x}^{\mathbf{E}^n}\right|_{i, j+1 / 2}
++c_{\mathbf{E}_z, x} \mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, x}^*\right] e^{-i k_x \Delta x / 2} 
+\mathcal{F}\left(\left.\mathbf{E}_z\right|_{i, j+1 / 2} ^n\right)\right\} , \label{eq29}
+\end{equation}
+\begin{equation}
+\left.\psi_{z, y}^{\mathbf{E}^{n+1}}\right|_{i+1 / 2, j}=\left.b_{\mathbf{E}_z, y} \psi_{z, y}^{\mathbf{E}^n}\right|_{i+1 / 2, j}
++c_{\mathbf{E}_z, y} \mathcal{F}^{-1}\left\{i\left[\hat{\nabla}_{p, y}^*\right] e^{-i k_y \Delta y / 2} 
+\mathcal{F}\left(\left.\mathbf{E}_z\right|_{i=1 / 2, j} ^n\right)\right\} . \label{eq30}
+\end{equation}
+
+
+\section{NUMERICAL EXPERIMENTS}
+In this section, we investigate the validity and accuracy of the FSGTD scheme. 
+Several synthetic cases are presented for comparison with FDTD-based domain designs. 
+The first scenario evaluates the accuracy and efficiency of the code in a homogeneous full-space. 
+We next consider a 2D topographic scenario incorporating subsurface cavities to 
+demonstrate the capability of the FSGTD method for GPR detection. 
+Finally, we present a random heterogeneous model for validating the effectiveness of the code for 
+real complex geo-electric models. In these numerical examples, the incident signal is defined by a Ricker wavelet, 
+which is widely adopted as a source time function in GPR simulations
+(\cite{giannopoulos2008numerical, warren2011creating, fang2012first, morency2020electromagnetic, wangInterpolatingScalingFunctions2020}).
+To evaluate the data misfit for these numerical results, 
+we use the  the relative error between two responses $R_1$ and $R_2$, given by
+\begin{equation}
+\operatorname{error} = \frac{\sqrt{\frac{1}{N} \sum_{i=1}^N\left(R_{1, i}-R_{2, i}\right)^2}}{\sqrt{\frac{1}{N} \sum_{i=1}^N R_{1, i}^2}} \times 100 \% \ \ \ . \label{eq31}
+\end{equation}
+where $R_1$ represents the reference wavefield and $R_2$ represents the simulated wavefield.
+
+\subsection{Numerical validation}
+We validate the method via a homogeneous full-space vacuum model discretized on a 
+staggered grid of size $800 \times 400$ with a cell spacing of 0.093 m in both the $x$ and $y$ -directions. 
+A Ricker source with a central frequency of 200 MHz excites an incident plane wave of 
+wavelength $\lambda_c \approx 1.5 \mathrm{~m}$. The time step is chosen to exactly satisfy the Courant-Friedrichs-Lewy (CFL) condition, 
+giving approximately $\Delta t=1.406 \times 10^{-10} \mathrm{~s}$. 
+To suppress spurious reflections from the boundaries, PMLs are applied on all four sides of the model. 
+The PML is implemented with a thickness of 30 grid cells, 
+ensuring efficient absorption of outgoing waves across the computational domain.
+
+Fig.\ref{fig:fig2} compares the time records obtained from the FSGTD schemes of different orders (4th-, 16th-, and 32nd-order) 
+with those from the standard FDTD method (which attains second-order accuracy in both temporal and 
+spatial discretization) and the analytical solution. It can be seen that the color lines 
+are indistinguishable from the analytical solution in most regions, 
+indicating close agreement with the analytical solution. 
+In contrast, the standard FDTD results exhibit slight temporal shifts owing to the 
+limited grid resolution and time sampling. This demonstrates that the FSGTD algorithm 
+achieves higher accuracy under the same discretization. 
+Moreover, higher-order FSGTD schemes yield amplitudes more consistent with the analytical solution, 
+whereas lower-order schemes exhibit minor shifts.
+Overall, the comparison underscores the ability of the FSGTD method to accurately 
+reproduce the temporal response, with accuracy systematically improving as the scheme order increases.
+
+Then, the accuracy of the proposed FSGTD scheme with different spatial orders is 
+quantitatively evaluated by comparing the numerical results with the analytical solutions. 
+The analytical solutions are taken as reference to compute the relative errors defined in equation (\ref{eq31}).
+The relative error of the FDTD method is $35.43\%$, which is comparable to the 2nd-order FSGTD result.
+The relative errors of the FSGTD method with 2nd-, 4th-, 
+16th-, and 32nd-order spatial accuracy are $35.43\%$, $1.85\%$, $0.037\%$, and $0.026\%$, respectively.
+The results demonstrate a rapid reduction in numerical error with increasing spatial order. 
+Compared with the 2nd-order scheme, the 4th-order FSGTD improves the accuracy by more than one order of magnitude, 
+while the 16th- and 32nd-order schemes further reduce the relative error by 
+nearly two additional orders of magnitude, indicating convergence toward the analytical solution.
+Overall, the high-order FSGTD method provides an accurate and efficient framework for electromagnetic wave propagation simulations.
+
+\subsection{Homogeneous model}
+Following the homogeneous full-space vacuum experiment, we next conduct numerical tests on a synthetic model with a homogeneous background (Fig.\ref{fig:fig3}), 
+characterized by a relative permittivity ( $\varepsilon_r$ ) of 3.5 and a conductivity ( $\sigma$ ) 
+of $0.001 \mathrm{~S} / \mathrm{m}$. Two anomalies are embedded in this medium: Target 1 with a relative permittivity 
+of 5 and a conductivity of $0.005 \mathrm{~S} / \mathrm{m}$, and Target 2 with a relative permittivity of 18 and a 
+conductivity of $0.01 \mathrm{~S} / \mathrm{m}$. The Gaussian random rough surfaces are generated using the spectral 
+method described by (\cite{tsang2004scattering}). The other configurations remain consistent with those of the vacuum case. 
+It should be noted that the wavelength of the incident plane wave changes to $\lambda_c \approx 0.801 \mathrm{~m}$.
+
+Fig.\ref{fig:fig4} shows wavefield snapshots at different times, comparing the FSGTD schemes of various orders with 
+the 2nd-order FDTD method. The red star denotes the Ricker source location, 
+and the black triangle indicates the receiver location. As a result, 
+at $t=63 \mathrm{~ns}$, when the electromagnetic wave propagates through the random surface, 
+the 2nd-order FDTD and FSGTD methods exhibit pronounced wavefront dispersion, 
+whereas higher-order FSGTD schemes yield much cleaner wavefronts. 
+At later times, the electromagnetic wave gradually propagates into the two anomalous bodies. 
+The numerical results show that the 2nd-order FDTD and FSGTD methods suffer from severe dispersion effects, 
+especially within anomalies. In contrast, the higher order FSGTD schemes preserve the accuracy of the wavefield simulation, 
+showing no noticeable spatial dispersion either inside the anomalies or throughout the entire modeling domain.
+
+The time records of the simulated $\mathbf{E}_z$ wavefields at eight receivers located on the ground 
+surface are shown in Fig.\ref{fig:fig5}. The ground-based receiver responses obtained 
+using different numerical methods are displayed in color for comparison.
+Fig.\ref{fig:fig5}a shows that the numerical solution computed by the 
+FDTD represented by the purple line are visible for most parts with long offsets, 
+indicating poor agreement with the 32nd-order FSGTD method. In contrast, the receiver records near the source 
+show that all methods produce consistent results. The normalized differences between the 32nd FSGTD solution and 
+the other schemes are shown in Fig.\ref{fig:fig5}b. It is seen from Fig.\ref{fig:fig5}b that the influence of dispersion on the
+waveform records of FDTD method is obvious. In contrast, the normalized differences between the 16th- and 
+32nd-order FSGTD records indicate strong agreement between the results. 
+
+Fig.\ref{fig:fig6} presents a zoomed-in comparison of the time-domain $\mathbf{E}_z$ waveforms 
+recorded at two representative ground-surface receivers (Receiver~1 and Receiver~8), extracted from Fig.\ref{fig:fig5}. 
+The results obtained using the 2nd-order FDTD scheme and the FSGTD schemes with 
+different spatial orders (2nd-, 4th-, 16th-, and 32nd-order) are shown for comparison. 
+Pronounced numerical dispersion is observed in the low-order solutions, 
+manifested by noticeable phase delay and amplitude distortion around the 100 ns $\sim$ 120 ns. 
+In contrast, the 16th- and 32nd-order results nearly overlapping over the entire time window.
+This observation arises from the limited wavenumber accuracy of lower-order FDTD and FSGTD schemes. 
+For broadband wavefields generated by randomly rough surfaces, 
+such schemes introduce significant phase and amplitude errors, 
+whereas high-order FSGTD schemes mitigate these effects by providing improved wavenumber resolution.
+
+For this model, no analytical solution is available for direct verification. 
+Therefore, the accuracy is assessed through comparisons among numerical solutions obtained with different schemes. 
+As shown in Fig.\ref{fig:fig2}, the 32nd-order FSGTD solution exhibits the highest accuracy and is taken as the reference solution. 
+The relative errors of the FSGTD solutions with different spatial orders are then evaluated using the 32nd-order FSGTD result as the reference. 
+The relative errors for the second-order FDTD, 2nd-, 4th-, and 16th-order FSGTD methods are 
+$136.01\%$, $135.62\%$, $69.9\%$, and $0.75\%$, respectively. 
+Based on the above observations, the higher-order
+FSGTD method can reliably reproduce wavefield propagation in media with random rough surfaces, 
+ensuring accurate and stable numerical performance and effectively delineating anomalous bodies.
+
+
+\subsection{Random heterogeneous model}
+Next, we conducted a numerical experiment incorporating two cavities embedded within a 
+randomly heterogeneous background medium. The background permittivity $\varepsilon_r=3.5 \times(1 \pm 5 \%)$ 
+is characterized by an exponential correlation function (Fig.\ref{fig:fig7}),
+while the survey configuration remains consistent with the homogeneous case. 
+Snapshots of the simulated $\mathbf{E}_z$ wavefields are presented in Fig.\ref{fig:fig8}. 
+Compared with the homogeneous case, the wavefronts in the heterogeneous medium exhibit 
+increased complexity due to random rough surfaces and volume in terms of material properties. 
+As illustrated in Fig.\ref{fig:fig8}, the 2nd-order FDTD and FSGTD methods exhibit 
+pronounced dispersion and dissipation effects, which distort the wavefield in heterogeneous media. 
+In contrast, the 16th- and 32nd-order FSGTD snapshots are nearly identical and barely visible image artifacts, 
+underscoring the improved stability and accuracy of the higherorder scheme. 
+The random rough surface and volume further complicate wave propagation, 
+thereby increasing the demand for numerical accuracy. 
+
+For a more intuitive comparison, the waveforms recorded at eight receivers are displayed in Fig.\ref{fig:fig9}. 
+It can be seen that most lines are largely absent for parts, indicating that the results of 
+various methods are basically consistent with those of 32nd-order FSGTD (black line). 
+However, with the presence of the dispersion introduced by FDTD, and the 2nd- and 4th-order FSGTD methods, 
+some colors representing these cases are visible in certain parts of the waveform. 
+The waveform differences between the 32nd-order FSGTD solution and the other methods are illustrated in Fig.\ref{fig:fig9}b.
+It is seen from Fig. \ref{fig:fig9}b, the differences in the heterogeneous model are similar to those observed in the homogeneous model. 
+Compared with the 32nd-order FSGTD method, the FDTD and lower-order FSGTD methods (2nd- and 4th-order cases) 
+cannot maintain accurate simulations. Additionally, a comparison of the waveforms between the homogeneous model (Fig.\ref{fig:fig5}a) 
+and random heterogeneous model (Fig.\ref{fig:fig9}a) clearly reveals the significant impact of the random 
+heterogeneous medium on the waveform records, which is consistent with previous findings. 
+Moreover, the differences introduced by the 4th-order method compared with the 32nd-order method are 
+greater in the heterogeneous scenario than in the homogeneous scenario. 
+
+We also produced a zoomed-in comparison of the time-domain $\mathbf{E}_z$ waveforms 
+recorded at Receiver~2 and Receiver~7, as shown in Fig.\ref{fig:fig10}. 
+Similar to the homogeneous case, the low-order schemes exhibit significant numerical dispersion
+and dissipation. As shown in Fig.\ref{fig:fig10}a, the waveforms obtained using the 2nd-order 
+FDTD and FSGTD methods exhibit noticeable phase delays and amplitude distortions when compared 
+with the 32nd-order FSGTD solution, whereas the 16th- and 32nd-order FSGTD results appear 
+nearly indistinguishable. 
+However, Fig.\ref{fig:fig10}b reveals that the 16th-order FSGTD method still shows 
+slight deviations from the 32nd-order FSGTD solution. 
+To quantitatively assess the accuracy of the FSGTD schemes with different spatial orders, 
+the relative errors are computed using the 32nd-order FSGTD solution as the reference. 
+The relative errors for the 2nd-order FDTD, 2nd-, 4th-, and 16th-order FSGTD methods are 
+$141.64\%$, $135.62\%$, $56.46\%$, and $0.78\%$, respectively.
+It is seen through comparing Fig.\ref{fig:fig6} and Fig.\ref{fig:fig10}
+that a higher-order spatial discretization is necessary to maintain simulation accuracy 
+in heterogeneous media. The results further demonstrate that wave propagation through and scattering from random surfaces 
+and volumes require more high-order FSGTD methods. Consequently, 
+high-order FSGTD schemes provide a reliable tool for GPR imaging in geologically complex environments.
+
+\section{Discussion}
+The PSTD method has long been considered a powerful tool for 
+electromagnetic modeling because of its spectral accuracy and memory efficiency (\cite{huang2010parallel}). 
+For many practical problems, the Nyquist sampling criterion of two grid cells per wavelength is sufficient, 
+which provides significant reductions in memory demand compared with the $\geq 20$ grid cells per wavelength 
+typically required by conventional FDTD (\cite{yang20202}). However, 
+the PSTD method is built on FFT-based algorithms that require global communications across the entire 
+computational domain. This inherent nonlocality severely restricts its scalability on massively parallel architectures,
+preventing its broad application to large-scale geophysical problems.
+
+To overcome the limitations of PSTD, we have developed an arbitrary 
+high-order FSGTD method for GPR numerical modeling. This approach replaces the finite-difference operators in the 
+Maxwell equations with Fourier-based finite stencils, thereby achieving high-order accuracy while retaining the 
+locality and parallel scalability of finite-difference schemes. 
+Spatial derivatives are evaluated using local stencils with a finite number of grid points, 
+while the time-stepping procedure follows a conventional finite-difference approach.
+Consequently, this method leverages the advantages of both
+finite-difference and pseudo-spectral schemes.
+
+It should be noted that increasing the scheme order inevitably leads to higher computational cost in order to achieve improved accuracy, 
+a trade-off common to all high-order numerical methods (\cite{feng2022high}). 
+As the scheme order increases, the spatial stencil involves a larger number of grid points, 
+resulting in increased computational cost, similar to conventional high-order finite-difference schemes.
+For very high orders, this cost becomes comparable to that of PSTD methods, which involve
+global operations across the entire computational domain.
+In addition, the FSGTD method remains constrained by the CFL stability 
+condition and associated numerical dispersion effects (\cite{shapoval2019two}).
+Consequently, an appropriate scheme order must be selected to balance numerical accuracy 
+and computational efficiency for a given application.
+
+Moreover, the present study focuses on investigating the influence of FSGTD schemes with different fixed orders on numerical accuracy.
+While this analysis clarifies the role of scheme order in calculated accuracy, 
+it does not address how the optimal order should be selected for a given model. 
+In realistic GPR modeling scenarios, computational efficiency could be further improved by 
+introducing predictive strategies that select an appropriate scheme order based on local model properties.
+Such predictor-based strategy should maintain accuracy while reducing computational cost.
+
+Benefiting from advances in high-performance computing, the strong parallel properties 
+inherited from finite-difference schemes make the FSGTD method highly suitable for 
+deployment on large-scale computing clusters. Such parallelization can significantly reduce the runtime, 
+thereby mitigating the cost associated with high-order accuracy. Moreover, 
+with modern high-performance computing increasingly dominated by GPUs (\cite{feng2022high}), 
+the inherent parallelism of FSGTD makes it naturally compatible with GPU acceleration. 
+Although not implemented in this study, GPU acceleration represents an important direction 
+for future work and is expected to be essential for scaling the method to large three-dimensional problems.
+
+% From a practical perspective, the ability of higher-order FSGTD schemes to balance spectral accuracy with the 
+% flexibility of staggered-grid discretization makes them well suited for GPR modeling in geologically complex environments. 
+% This capability is particularly valuable for scenarios involving rough topography and randomly heterogeneous media, 
+% where accurate representation of wave propagation is essential for reliable imaging and interpretation. 
+% In summary, higher-order FSGTD method offers a robust and scalable framework for efficient GPR simulations in complex geophysical settings.
+
+\section{Conclusion}
+In this study, we present an arbitrary high-order FSGTD
+solver for GPR numerical modeling, which can be regarded as an extension of the conventional pseudo-spectral method. 
+The performance of the solver was evaluated in both homogeneous and heterogeneous media. 
+Numerical experiments demonstrate that higher-order implementations effectively suppress the numerical 
+dispersion inherent in standard second-order finite-difference schemes, particularly in 
+cases involving rough surfaces and randomly heterogeneous media. 
+In addition, the use of CFS-PML absorbing boundaries efficiently suppresses the artificial boundary reflections. 
+Overall, the proposed method combines the flexibility of finite-difference formulations 
+with the spectral accuracy of pseudo-spectral approaches, offering a robust and accurate tool 
+for GPR wavefield simulation in complex environments. 
+% \subsection{Equations}
+
+% Section headings should be capitalized. Subsection headings should
+% only have the first letter of the first word capitalized.
+
+% Here are examples of equations involving vectors and tensors:
+% \begin{equation}
+% \tensor{R} = 
+% \pmatrix{R_{\rs{XX}} & R_{\rs{YX}} \cr R_{\rs{XY}} & R_{\rs{YY}}} 
+% =
+% \tensor{P}_{M\rightarrow R} \; \tensor{D} \; \tensor{P}_{S\rightarrow M}
+% \;\;\; \tensor{S} \ \ \  ,
+% \label{SVD}
+% \end{equation}
+% and
+% \begin{equation}
+% R_{j,m}(\omega) =
+% \sum_{n=1}^{N} \, \,
+% P_{j}^{(n)}(\mathbf{x}_R) \, \,
+% D^{(n)}(\omega) \, \,
+% P_{m}^{(n)}(\mathbf{x}_S) \ \ \ .
+% \label{SVDray}
+% \end{equation}
+
+% Note that the macro for the \verb#\tensor# command has been changed to
+% force tensors to be bold uppercase, in compliance with current SEG
+% submission standards. This is so that documents typeset to the old
+% standards will print out according to the new ones: e.g., tensor
+% $\tensor{t}$ (note converted to uppercase).
+
+% \subsection*{Figures}
+\renewcommand{\figdir}{Fig} % figure directory
+
+% Figure~\ref{fig:waves} shows what it is about. 
+
+% \plot{waves}{width=\textwidth}
+% {This figure is specified in the document by \texttt{
+%     $\backslash$plot\{waves\}\{width=$\backslash$textwidth\}\{This caption.\}}.
+% }
+
+\plot{fig1}{width=0.5\textwidth}
+{ Two-dimensional spatial arrangement of the $\tilde{\mathbf{E}}$ and $\tilde{\mathbf{H}}$ field components on the "Yee" staggered grid
+}
+
+
+\plot{fig2}{width=0.7\textwidth}
+{Compares the time records from the FSGTD schemes of different orders (4th, 16th, and 32nd) 
+with those of the standard second-order FDTD method and the analytical solution. 
+The FSGTD results closely match the analytical solution, whereas the FDTD results 
+show slight temporal shifts due to limited discretization. 
+The accuracy improves systematically with increasing spatial order, 
+demonstrating that higher-order FSGTD schemes provide enhanced accuracy 
+}
+
+\plot{fig3}{width=0.7\textwidth}
+{Homogeneous background model with a relative permittivity of 3.5 and a conductivity 
+of $0.001 \mathrm{~S} / \mathrm{m}$. Two anomalies are embedded: 
+Target $1 \left(\varepsilon_r=5, \sigma=0.005 \mathrm{~S} / \mathrm{m}\right)$ and 
+Target $2 \left(\varepsilon_r=18, \sigma=0.01 \mathrm{~S} / \mathrm{m}\right)$. 
+The model is discretized on a staggered grid with a cell size of 0.093 m . 
+The red star marks the Ricker source, and the pink triangle indicates the receiver.
+}
+
+\plot{fig4}{width=\textwidth}
+{Wavefield snapshots at different times comparing the second-order FDTD method 
+and the FSGTD schemes with different spatial orders. 
+Panels (a)--(e) correspond to the second-order FDTD, 
+and the 2nd-, 4th-, 16th-, and 32nd-order FSGTD methods, respectively.
+The red star marks the Ricker source location, 
+and the black triangle indicates the receiver. At early times, both the second-order 
+FDTD and low-order FSGTD exhibit pronounced wavefront dispersion when propagating across 
+the random surface, whereas higher-order FSGTD schemes yield cleaner wavefronts. 
+At later times, as the wavefield enters the two anomalous bodies, dispersion effects remain 
+severe in the second-order schemes but are effectively suppressed in the higher-order FSGTD results.
+}
+
+\plot{fig5}{width=0.55\textwidth}
+{Comparison of waveforms recorded at eight receivers in the homogeneous model 
+(a) Simulated TM-mode fields recorded by ground receivers for the FDTD and FSGTD 
+schemes of various orders. The FDTD results (purple) deviate significantly from 
+the 32nd-order FSGTD solution at long offsets, whereas all methods show good agreement near the source. 
+(b) Normalized differences between the 32nd-order FSGTD and other schemes. 
+The results highlight pronounced dispersion effects in FDTD, whereas the 16th- 
+and 32nd-order FSGTD records exhibit strong agreement, confirming the stability 
+and accuracy of high-order schemes in media with random rough surfaces.
+}
+
+\plot{fig6}{width=0.8\textwidth}
+{Zoomed-in comparison of the time-domain $\mathbf{E}_z$ waveforms recorded at Receiver~1 (a) and Receiver~8 (b), extracted from Fig.~\ref{fig:fig5}. 
+The second-order FDTD solution and FSGTD solutions with different spatial orders are compared, 
+with the 32nd-order FSGTD result serving as the reference. 
+}
+
+\plot{fig7}{width=0.7\textwidth}
+{Randomly heterogeneous background model derived from the homogeneous case in Fig. \ref{fig:fig3}. 
+(a) Relative permittivity distribution defined by an exponential correlation function with embedded anomalies: 
+Target $1\left(\varepsilon_r=5, \sigma=0.005 \mathrm{~S} / \mathrm{m}\right)$ and 
+Target 2 ( $\varepsilon_r=18, \sigma=0.01 \mathrm{~S} / \mathrm{m}$ ). 
+(b) Corresponding conductivity distribution, with the background conductivity set to $0.001 \mathrm{~S} / \mathrm{m}$. 
+The model is discretized on a staggered grid with a cell size of 0.093 m. The red star denotes the Ricker source, 
+and the pink triangles indicate the receiver array.
+}
+
+\plot{fig8}{width=\textwidth}
+{Wavefield snapshots at different times comparing the second-order FDTD method 
+and the FSGTD schemes with different spatial orders. 
+Panels (a)--(e) correspond to the second-order FDTD, 
+and the 2nd-, 4th-, 16th-, and 32nd-order FSGTD methods, respectively. The second-order FDTD and FSGTD results show strong dispersion
+and dissipation effects that distort the wavefield, whereas the 16th- and 32nd-order FSGTD snapshots are 
+nearly identical and free of noticeable artifacts. The presence of random rough surfaces and 
+heterogeneities further highlights the need for high-order schemes to achieve accurate and stable simulations.
+}
+
+\plot{fig9}{width=0.55\textwidth}
+{Comparison of waveforms recorded at eight receivers in the random heterogeneous model. 
+(a) Time-domain waveforms from different methods compared with the 32nd-order FSGTD reference (black line). 
+Most curves overlap closely, but dispersion effects introduced by FDTD and 
+low-order FSGTD (2nd- and 4th-order) remain visible in certain parts of the waveforms. 
+(b) Normalized differences between the 32nd-order FSGTD and other schemes. 
+The error patterns in the heterogeneous model are consistent with those in the homogeneous case, 
+but discrepancies for the 4th-order FSGTD are more pronounced, indicating that higher-order
+schemes are essential for maintaining accuracy in complex media.
+}
+
+\plot{fig10}{width=0.8\textwidth}
+{Zoomed-in comparison of the time-domain $\mathbf{E}_z$ waveforms recorded at Receiver~2 (a) and Receiver~7 (b), extracted from Fig.~\ref{fig:fig9}. 
+The second-order FDTD solution and FSGTD solutions with different spatial orders are compared, 
+with the 32nd-order FSGTD result serving as the reference.
+}
+
+
+
+% \subsubsection{Multiplot} 
+
+% Sometimes it is convenient to put two or more figures from different
+% files in an array (see Figure~\ref{fig:exph,exgr}). Individual plots
+% are Figures~\ref{fig:exph} and~\ref{fig:exgr}.
+
+% \multiplot{2}{exph,exgr}{width=0.4\textwidth}
+% {This figure is specified in the document by \newline \texttt{
+%     $\backslash$multiplot\{2\}\{exph,exgr\}\{width=0.4$\backslash$textwidth\}\{This caption.\}}.
+% }
+
+% The first argumentargument of the \texttt{multiplot} command specifies the
+% number of plots per row.
+
+% \subsection{Tables}
+
+% The discussion is summarized in Table~\ref{tbl:table}.
+
+
+
+
+\section{ACKNOWLEDGMENTS}
+This work was supported in part by the Scientific Research Foundation for High-level Talents of Anhui University of Science and Technology (2024yjrc142), 
+in part by the National Natural Science Foundation of China (42474238), in part by the National Key Research and Development Program of China (2024YFC3214902),
+in part by the Natural Science foundation of Chongqing (CSTB2023NSCQ-MSX0449) and in part by the Shandong Provincial Natural Science Foundation (2R20220D056).
+We thank the editor, and the two anonymous reviewers for their constructive reviews of our manuscript.
+
+
+% I wish to thank Ivan P\v{s}en\v{c}\'{\i}k and Fr\'ed\'eric Billette
+% for having names with non-English letters in them.  I wish to thank
+% \cite{Cerveny} for providing an example of how to make a bib file that
+% includes an author whose name begins with a non-English character and
+% \cite{forgues96} for providing both an example of referencing a Ph.D.
+% thesis and yet more non-English characters.
+
+\append{Parameter Settings of the CFS-PML}
+
+The PML formulation adopted in this work relies on the complex stretched coordinate factor
+ $\gamma_u^s$ ($s \in \{e, h\}$, $u \in \{x, y\}$),
+ which is defined as
+\begin{equation}
+  \gamma_u^s=\kappa_u+\frac{\eta_u}{\alpha_u+j \omega \epsilon_0} \ \ \ , \label{eq4}
+\end{equation}
+The parameters $\kappa_u$  adopted in this study are defined as 1. 
+The effectiveness of absorption depends primarily on the choice of the real parameter $\alpha_{u}$  and the decay factor $\eta_u$ .
+As noted by \cite{berenger2002perfectly}, $\alpha_{u}$  is introduced to improve the absorption of evanescent 
+waves at grazing incidence (\cite{li2012gpr}). The parameter $\alpha_u$ is given as
+\begin{equation}
+\alpha_u= \begin{cases}\alpha_{\max }\left(-u / L_u\right)^m, & -L_u \leq u<0 \ \ \ , \\ \alpha_{\max }, 
+  & 0 \leq u \leq 1 \ \ \ , \\ \alpha_{\max }\left(u / L_u\right)^m, & 1 \leq u<L_u \ \ \ . \label{eq7}
+\end{cases}
+\end{equation}
+Here, $\alpha_{\max}$ is empirically set to 95\% of the transmitting frequency
+\citep{liComplexFrequencyshiftedPerfectly2022}. Accordingly, $\alpha_u$ decreases to zero away from the boundary interface to reduce reflection
+errors and ensure efficient absorption of low-frequency propagating modes
+\citep{roden2000convolution}.
+In practice, $\eta_u$  is set to vary linearly and its empirical formula is given as
+\begin{equation}
+\eta_u =
+\begin{cases}
+\eta_{\max}\left(-\dfrac{u}{L_u}\right)^m, & -L_u \le u < 0 \ \ \ , \\
+0,                                          & 0 \le u \le 1 \ \ \ , \\
+\eta_{\max}\left(\dfrac{u}{L_u}\right)^m,  & 1 \le u < L_u \ \ \ . \label{eq5}
+\end{cases}
+\end{equation}
+Here $m$  denotes the polynomial order and a value of $m = 4$ is used for absorption within the propagating region. $L_{u}$  is the thickness of the PML, and $\eta_{max} $ is the maximum value of the 
+conductivity at the end of the PML. The maximum value of $\eta_{u}$  can be inverted from the following equation:
+\begin{equation}
+\eta_{\max }=-c \frac{(m+1) \ln \left(R_0\right)}{2 \eta_0 L_u \sqrt{\varepsilon_r \mu_r}} \ \ \ , \label{eq6}
+\end{equation}
+where $\mu_r$  represents the relative magnetic permeability. The constant $
+c$  is chosen empirically as several times the 
+skin depth for the background model. $R_0$  is the theoretical reflection coefficient at the PML medium, 
+and $\eta_0$  is the free space impedance.  
+
+% \label{example}
+
+% According to the new SEG standard, appendices come before references.
+
+% \begin{equation}
+% \frac{\partial U}{\partial z} = 
+% \left\{
+%   \sqrt{\frac{1}{v^2} - \left[\frac{\partial t}{\partial g}\right]^2} +
+%   \sqrt{\frac{1}{v^2} - \left[\frac{\partial t}{\partial s}\right]^2}
+% \right\}
+% \frac{\partial U}{\partial t}
+% \label{eqn:partial}
+% \end{equation}
+% It is important to get equation~\ref{eqn:partial} right. See also
+% Appendix~\ref{equations}.
+
+% \append[equations]{Another appendix}
+
+% \begin{equation}
+% \frac{\partial U}{\partial z} = 
+% \left\{
+%   \sqrt{\frac{1}{v^2} - \left[\frac{\partial t}{\partial g}\right]^2} +
+%   \sqrt{\frac{1}{v^2} - \left[\frac{\partial t}{\partial s}\right]^2}
+% \right\}
+% \frac{\partial U}{\partial t}
+% \label{eqn:partial2}
+% \end{equation}
+% Too lazy to type a different equation but note the numeration.
+
+% The error comparison is provided in Figure~\ref{fig:errgrp}.
+
+% \sideplot{errgrp}{width=0.8\textwidth}
+% {This figure is specified in the document by \texttt{
+%     $\backslash$sideplot\{errgrp\}\{width=0.8$\backslash$text\-width\}\{This caption.\}}.
+% }
+
+% \append{The source of this document}
+
+% \verbatiminput{geophysics_example.ltx}
+
+% \append{The source of the bibliography}
+
+% \verbatiminput{example.bib}
+
+\newpage
+
+\bibliographystyle{seg}  % style file is seg.bst
+\bibliography{example}
+\end{document}

@@ -1,0 +1,133 @@
+\begin{thebibliography}{}
+\itemsep0pt
+
+\bibitem[Agred et~al., 2018]{agred2018location}
+Agred, K., G. Klysz, and J.-P. Balayssac,  2018, Location of reinforcement and moisture assessment in reinforced concrete with a double receiver gpr antenna: Construction and Building Materials, {\bfseries 188}, 1119--1127.
+
+\bibitem[Berenger, 1994]{berenger1994perfectly}
+Berenger, J.-P.,  1994, A perfectly matched layer for the absorption of electromagnetic waves: Journal of computational physics, {\bfseries 114}, 185--200.
+
+\bibitem[Berenger, 2002]{berenger2002perfectly}
+--------, 2002, Perfectly matched layer for the fdtd solution of wave-structure interaction problems: IEEE Transactions on antennas and propagation, {\bfseries 44}, 110--117.
+
+\bibitem[Boyd, 2001]{boyd2001chebyshev}
+Boyd, J.~P.,  2001, Chebyshev and fourier spectral methods: Courier Corporation.
+
+\bibitem[Chew and Weedon, 1994]{chew19943d}
+Chew, W.~C., and W.~H. Weedon,  1994, A 3d perfectly matched medium from modified maxwell's equations with stretched coordinates: Microwave and optical technology letters, {\bfseries 7}, 599--604.
+
+\bibitem[Corr{\^e}a et~al., 2002]{correa2002centered}
+Corr{\^e}a, G.~J., M. Spiegelman, S. Carbotte, and J.~C. Mutter,  2002, Centered and staggered fourier derivatives and hilbert transforms: Geophysics, {\bfseries 67}, 1558--1563.
+
+\bibitem[Diamanti and Giannopoulos, 2009]{diamanti2009implementation}
+Diamanti, N., and A. Giannopoulos,  2009, Implementation of adi-fdtd subgrids in ground penetrating radar fdtd models: Journal of Applied Geophysics, {\bfseries 67}, 309--317.
+
+\bibitem[Drossaert and Giannopoulos, 2007]{drossaert2007nonsplit}
+Drossaert, F.~H., and A. Giannopoulos,  2007, A nonsplit complex frequency-shifted pml based on recursive integration for fdtd modeling of elastic waves: Geophysics, {\bfseries 72}, T9--T17.
+
+\bibitem[Fang et~al., 2012]{fang2012first}
+Fang, H., G. Lin, and R. Zhang,  2012, The first-order symplectic euler method for simulation of gpr wave propagation in pavement structure: IEEE Transactions on Geoscience and Remote Sensing, {\bfseries 51}, 93--98.
+
+\bibitem[Feng et~al., 2022]{feng2022high}
+Feng, D., S. Liu, X. Wang, X. Wang, and G. Li,  2022, High-order gpu-dgtd method based on unstructured grids for gpr simulation: Journal of Applied Geophysics, {\bfseries 202}, 104666.
+
+\bibitem[Fornberg, 1990]{fornberg1990high}
+Fornberg, B.,  1990, High-order finite differences and the pseudospectral method on staggered grids: SIAM Journal on Numerical Analysis, {\bfseries 27}, 904--918.
+
+\bibitem[Giannopoulos and Diamanti, 2008]{giannopoulos2008numerical}
+Giannopoulos, A., and N. Diamanti,  2008, Numerical modelling of ground-penetrating radar response from rough subsurface interfaces: Near Surface Geophysics, {\bfseries 6}, 357--369.
+
+\bibitem[Gizzi and Leucci, 2018]{gizzi2018global}
+Gizzi, F.~T., and G. Leucci,  2018, Global research patterns on ground penetrating radar (gpr): Surveys in Geophysics, {\bfseries 39}, 1039--1068.
+
+\bibitem[Gong et~al., 2018]{gong2018pseudo}
+Gong, X., Q. Du, Q. Zhao, C. Guo, P. Sun, J. Zhang, and Z. Tian,  2018, Pseudo-analytical finite-difference elastic-wave extrapolation based on the k-space method: Geophysics, {\bfseries 83}, T1--T14.
+
+\bibitem[Huang et~al., 2025]{huang20253}
+Huang, L., B. Ma, and Q. Huang,  2025, A 3-d parallel method of pstd-based reverse time migration of gpr data: IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing.
+
+\bibitem[Huang et~al., 2010]{huang2010parallel}
+Huang, Q., Z. Li, and Y. Wang,  2010, A parallel 3-d staggered grid pseudospectral time domain method for ground-penetrating radar wave simulation: Journal of Geophysical Research: Solid Earth, {\bfseries 115}.
+
+\bibitem[Jol, 2008]{jol2008ground}
+Jol, H.~M.,  2008, Ground penetrating radar theory and applications: elsevier.
+
+\bibitem[Lai et~al., 2018]{lai2018review}
+Lai, W. W.-L., X. Derobert, and P. Annan,  2018, A review of ground penetrating radar application in civil engineering: A 30-year journey from locating and testing to imaging and diagnosis: Ndt \& E International, {\bfseries 96}, 58--78.
+
+\bibitem[Li et~al., 2022]{liComplexFrequencyshiftedPerfectly2022}
+Li, G., L. Zhang, and B.~K. Goswami,  2022, Complex frequency-shifted perfectly matched layers for 2.{{5D}} frequency-domain marine controlled-source {{EM}} field simulations: Surveys in Geophysics, {\bfseries 43}, 1055--1084.
+
+\bibitem[Li et~al., 2012]{li2012gpr}
+Li, J., Z. Zeng, L. Huang, and F. Liu,  2012, Gpr simulation based on complex frequency shifted recursive integration pml boundary of 3d high order fdtd: Computers \& geosciences, {\bfseries 49}, 121--130.
+
+\bibitem[Liu et~al., 2021]{liu2021detection}
+Liu, H., Z. Shi, J. Li, C. Liu, X. Meng, Y. Du, and J. Chen,  2021, Detection of road cavities in urban cities by 3d ground-penetrating radar: Geophysics, {\bfseries 86}, WA25--WA33.
+
+\bibitem[Liu et~al., 2022]{liu2022detection}
+Liu, H., J. Zhong, F. Ding, X. Meng, C. Liu, and J. Cui,  2022, Detection of early-stage rebar corrosion using a polarimetric ground penetrating radar system: Construction and Building Materials, {\bfseries 317}, 125768.
+
+\bibitem[Liu, 1997]{liu1997pstd}
+Liu, Q.,  1997, The pstd algorithm: A time-domain method requiring only two cells per wavelength: Microwave and optical technology letters, {\bfseries 15}, 158--165.
+
+\bibitem[Liu, 1999]{liu1999large}
+--------, 1999, Large-scale simulations of electromagnetic and acoustic measurements using the pseudospectral time-domain (pstd) algorithm: IEEE Transactions on Geoscience and Remote Sensing, {\bfseries 37}, 917--926.
+
+\bibitem[Liu and Zhao, 2004]{liu2004review}
+Liu, Q., and G. Zhao,  2004, Review of pstd methods for transient electromagnetics: International Journal of Numerical Modelling: Electronic Networks, Devices and Fields, {\bfseries 17}, 299--323.
+
+\bibitem[Mao et~al., 2025]{mao2025three}
+Mao, L., X. Wang, Y. Chi, S. Pang, X. Wang, and Q. Huang,  2025, A three-dimensional fdtd (2, 4) subgridding algorithm for the airborne ground-penetrating radar detection of landslide models: Remote Sensing, {\bfseries 17}, 1107.
+
+\bibitem[Morency, 2020]{morency2020electromagnetic}
+Morency, C.,  2020, Electromagnetic wave propagation based upon spectral-element methodology in dispersive and attenuating media: Geophysical Journal International, {\bfseries 220}, 951--966.
+
+\bibitem[Olhoeft, 2002]{olhoeft2002applications}
+Olhoeft, G.~R.,  2002, Applications and frustrations in using ground penetrating radar: IEEE aerospace and electronic systems magazine, {\bfseries 17}, 12--20.
+
+\bibitem[Roden and Gedney, 2000]{roden2000convolution}
+Roden, J.~A., and S.~D. Gedney,  2000, Convolution pml (cpml): An efficient fdtd implementation of the cfs--pml for arbitrary media: Microwave and optical technology letters, {\bfseries 27}, 334--339.
+
+\bibitem[Roth et~al., 2005]{roth2005convolutional}
+Roth, F., P. van Genderen, and M. Verhaegen,  2005, Convolutional models for buried target characterization with ground penetrating radar: IEEE transactions on antennas and propagation, {\bfseries 53}, 3799--3810.
+
+\bibitem[Schneider et~al., 2016]{schneider2016combining}
+Schneider, B., R. Mandel, G. Tsoflias, S. De~Vore, and M. Lynott,  2016, Combining er and gpr surveys for evidence of prehistoric landscape construction: Case study at mound city, ohio, usa: Journal of Applied Geophysics, {\bfseries 129}, 178--186.
+
+\bibitem[Shapoval et~al., 2019]{shapoval2019two}
+Shapoval, O., J.-L. Vay, and H. Vincenti,  2019, Two-step perfectly matched layer for arbitrary-order pseudo-spectral analytical time-domain methods: Computer Physics Communications, {\bfseries 235}, 102--110.
+
+\bibitem[Tajdini et~al., 2018]{tajdini2018real}
+Tajdini, M.~M., B. Gonzalez-Valdes, J.~A. Martinez-Lorenzo, A.~W. Morgenthaler, and C.~M. Rappaport,  2018, Real-time modeling of forward-looking synthetic aperture ground penetrating radar scattering from rough terrain: IEEE Transactions on Geoscience and Remote Sensing, {\bfseries 57}, 2754--2765.
+
+\bibitem[Tsang et~al., 2004]{tsang2004scattering}
+Tsang, L., J.~A. Kong, K.-H. Ding, and C.~O. Ao,  2004, Scattering of electromagnetic waves: numerical simulations: John Wiley \& Sons.
+
+\bibitem[Vay et~al., 2013]{vay2013domain}
+Vay, J.-L., I. Haber, and B.~B. Godfrey,  2013, A domain decomposition method for pseudo-spectral electromagnetic simulations of plasmas: Journal of Computational Physics, {\bfseries 243}, 260--268.
+
+\bibitem[Vincenti and Vay, 2016]{vincenti2016detailed}
+Vincenti, H., and J.-L. Vay,  2016, Detailed analysis of the effects of stencil spatial variations with arbitrary high-order finite-difference maxwell solver: Computer Physics Communications, {\bfseries 200}, 147--167.
+
+\bibitem[Wang et~al., 2025]{wang2025numerical}
+Wang, B., H. Shen, H. Che, S. Liu, C. Wang, C. Zhang, H. Wang, S. Feng, and K. Wang,  2025, Numerical simulation of gpr via leapfrog adi-fdtd: Journal of Applied Geophysics, {\bfseries 237}, 105691.
+
+\bibitem[Wang et~al., 2020]{wangInterpolatingScalingFunctions2020}
+Wang, X., D. Feng, D. Yang, and X. Wang,  2020, An interpolating scaling functions method with low-storage five-stage fourth-order explicit runge-kutta schemes for {{3D}} ground penetrating radar simulation: Journal of Applied Geophysics, {\bfseries 180}, 104128.
+
+\bibitem[Warren and Giannopoulos, 2011]{warren2011creating}
+Warren, C., and A. Giannopoulos,  2011, Creating finite-difference time-domain models of commercial ground-penetrating radar antennas using taguchi’s optimization method: Geophysics, {\bfseries 76}, G37--G47.
+
+\bibitem[Wise et~al., 2021]{wise2021pseudospectral}
+Wise, E.~S., J. Jaros, B.~T. Cox, and B.~E. Treeby,  2021, Pseudospectral time-domain (pstd) methods for the wave equation: Realizing boundary conditions with discrete sine and cosine transforms: Journal of Theoretical and Computational Acoustics, {\bfseries 29}, 2050021.
+
+\bibitem[Xu et~al., 2018]{xu2018numerical}
+Xu, X., C. Brekke, A.~P. Doulgeris, and F. Melands{\o},  2018, Numerical analysis of microwave scattering from layered sea ice based on the finite element method: Remote sensing, {\bfseries 10}, 1332.
+
+\bibitem[Yang et~al., 2020]{yang20202}
+Yang, L., M.~S. Haynes, D. Arumugam, and C. Elachi,  2020, A 2-d pseudospectral time-domain (pstd) simulator for large-scale electromagnetic scattering and radar sounding applications: IEEE Transactions on Geoscience and Remote Sensing, {\bfseries 58}, 4076--4098.
+
+\bibitem[Zhang et~al., 2022]{zhang20222d}
+Zhang, H., Y.-C. Sun, H. Ren, B. Ma, W. Zhang, Q. Huang, and X. Chen,  2022, 2d electromagnetic simulation for ground penetrating radar with a topographic ground surface by the curvilinear collocated-grid finite-difference method combined with equivalent field method: Journal of Applied Geophysics, {\bfseries 206}, 104812.
+
+\end{thebibliography}
